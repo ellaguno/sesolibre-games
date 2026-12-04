@@ -1,0 +1,22 @@
+/* Animaciones de las fichas del 2048. */
+@keyframes g2048-new {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(0.6); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes g2048-merge {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes g2048-gain {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-1.6rem); opacity: 0; }
+}
+/* Aparecen y rebotan cuando la ficha ya llegó (tras el deslizamiento). */
+.g2048-new { animation: g2048-new 160ms ease-out 100ms both; }
+.g2048-merge { animation: g2048-merge 180ms ease-out 100ms both; }
+.g2048-gain { animation: g2048-gain 650ms ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .g2048-new, .g2048-merge, .g2048-gain { animation: none; }
+}

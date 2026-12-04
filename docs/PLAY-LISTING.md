@@ -10,7 +10,7 @@ datos). Actualizar cuando se integre la monetización.
 
 **Español:**
 
-> Ajedrez, sudoku, solitario y más: 7 juegos para tu mente, sin conexión.
+> Ajedrez, sudoku, solitario y más: 8 juegos para tu mente, sin conexión.
 
 **Inglés:**
 
@@ -22,11 +22,11 @@ datos). Actualizar cuando se integre la monetización.
 
 **Español:**
 
-> **SesoLibre Games** reúne 7 juegos clásicos para entrenar tu mente en una sola
+> **SesoLibre Games** reúne 8 juegos clásicos para entrenar tu mente en una sola
 > app, ligera y sin distracciones. Juega donde sea: funciona **completamente sin
 > conexión**.
 >
-> 🎮 **7 juegos en uno:**
+> 🎮 **8 juegos en uno:**
 > ♟️ **Ajedrez** — Partidas por turnos para dos jugadores en el mismo dispositivo.
 > 🔢 **Sudoku** — Tres niveles de dificultad para retar tu lógica.
 > 💣 **Buscaminas** — Despeja el campo sin pisar una mina. Contra reloj.
@@ -54,7 +54,7 @@ datos). Actualizar cuando se integre la monetización.
 > **SesoLibre Games** brings together 7 classic brain games in a single,
 > lightweight, distraction‑free app. Play anywhere: it works **fully offline**.
 >
-> 🎮 **7 games in one:**
+> 🎮 **8 games in one:**
 > ♟️ **Chess** — Turn‑based matches for two players on the same device.
 > 🔢 **Sudoku** — Three difficulty levels to challenge your logic.
 > 💣 **Minesweeper** — Clear the field without hitting a mine. Beat the clock.

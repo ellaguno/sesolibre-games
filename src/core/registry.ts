@@ -6,6 +6,7 @@ import sudokuBg from '../assets/backgrounds/sudoku.webp';
 import solitaireBg from '../assets/backgrounds/solitaire.webp';
 import bloquesBg from '../assets/backgrounds/bloques.webp';
 import ajedrezBg from '../assets/backgrounds/ajedrez.webp';
+import g2048Bg from '../assets/backgrounds/g2048.webp';
 
 export type ScoreKind = 'points' | 'time' | 'moves';
 
@@ -130,5 +131,15 @@ export const games: GameMeta[] = [
     bg: ajedrezBg,
     load: () => import('../games/ajedrez/AjedrezGame'),
     variants: ['easy', 'medium', 'hard'],
+  },
+  {
+    id: 'g2048',
+    emoji: '🧮',
+    scoreKind: 'points',
+    higherIsBetter: true,
+    available: true,
+    accent: '#f59e0b',
+    bg: g2048Bg,
+    load: () => import('../games/g2048/G2048Game'),
   },
 ];

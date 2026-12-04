@@ -17,7 +17,7 @@ import OnlineInvite from './OnlineInvite';
  * Hoja al pie tras terminar una partida: cómo queda el resultado frente a lo
  * publicado y botón para publicarlo con 3 iniciales. Si «Comparar en línea»
  * está apagado, solo invita a activarlo (sin contactar al servidor). Sin red
- * no muestra nada. La monta GameHost, así sirve igual para los 7 juegos.
+ * no muestra nada. La monta GameHost, así sirve igual para todos los juegos.
  */
 export default function OnlineResult({
   board,
