@@ -1,2 +1,2 @@
-es: Ahora los juegos aprovechan toda la pantalla en tablets y pantallas grandes. Además, el Solitario ya no repite el aviso de «sin solución» si decides seguir jugando.
-en: Games now make full use of the screen on tablets and large displays. Also, Solitaire no longer repeats the "no solution" warning if you choose to keep playing.
+es: ¡Nuevo juego: 2048! Desliza y une fichas hasta formar 2048. Figures es más divertido: combos que multiplican puntos, comodines que se combinan entre sí, una pista si te atoras, más figuras y animaciones más ágiles. Y una sección de créditos en Ajustes.
+en: New game: 2048! Slide and merge tiles until you make 2048. Figures is more fun: combos that multiply your score, prizes you can combine, a hint when you get stuck, more figures and snappier animations. Plus a credits section in Settings.
