@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import Screen from '../ui/Screen';
 import { useSettings, type LangSetting } from '../core/settings';
 import { AudioService } from '../core/AudioService';
@@ -102,6 +103,12 @@ export default function SettingsScreen() {
         {online && blockedInitials(initials) && (
           <p className="-mt-1 px-1 text-xs text-red-400">{t('online.badInitials')}</p>
         )}
+        <Link
+          to="/credits"
+          className="flex items-center justify-between rounded-xl border border-app-border bg-app-surface px-4 py-3 font-medium hover:bg-app-surface2"
+        >
+          {t('credits.title')} <span className="text-app-muted">›</span>
+        </Link>
       </div>
     </Screen>
   );

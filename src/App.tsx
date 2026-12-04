@@ -5,6 +5,7 @@ import GameHost from './hub/GameHost';
 import SettingsScreen from './hub/SettingsScreen';
 import RecordsScreen from './hub/RecordsScreen';
 import RewardsScreen from './hub/RewardsScreen';
+import CreditsScreen from './hub/CreditsScreen';
 import { useSettings } from './core/settings';
 import { useRewards } from './core/RewardService';
 import { usePlayGames } from './core/playGames/service';
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsScreen />} />
           <Route path="/records" element={<RecordsScreen />} />
           <Route path="/rewards" element={<RewardsScreen />} />
+          <Route path="/credits" element={<CreditsScreen />} />
           <Route
             path="/sprites"
             element={
