@@ -258,10 +258,27 @@ export function resolveStep(board: Board, origin?: Pos): ResolveStep | null {
   }
   const spared = new Set(prizes.map(posKey));
 
-  // Encadenado: todo premio que caiga dentro de la eliminación estalla, y su
-  // explosión puede alcanzar otros premios.
   const detonations: Detonation[] = [];
-  const detonated = new Set<string>();
+  chainDetonations(board, cleared, spared, detonations, new Set());
+
+  return {
+    cleared: [...cleared].map(parseKey),
+    prizes,
+    detonations,
+  };
+}
+
+/**
+ * Encadenado: todo premio que caiga dentro de `cleared` estalla, y su explosión
+ * puede alcanzar otros premios. Modifica `cleared` y `detonations`.
+ */
+function chainDetonations(
+  board: Board,
+  cleared: Set<string>,
+  spared: Set<string>,
+  detonations: Detonation[],
+  detonated: Set<string>,
+): void {
   for (;;) {
     const pending = [...cleared].find((k) => {
       if (detonated.has(k) || spared.has(k)) return false;
@@ -276,12 +293,108 @@ export function resolveStep(board: Board, origin?: Pos): ResolveStep | null {
     detonations.push({ at, power: gem.p!, cells });
     for (const c of cells) if (!spared.has(posKey(c))) cleared.add(posKey(c));
   }
+}
 
-  return {
-    cleared: [...cleared].map(parseKey),
-    prizes,
-    detonations,
-  };
+// ---------------------------------------------------------------------------
+// Combinar comodines (intercambiar un premio con otro, o la gema radioactiva
+// con cualquier ficha). Funciona aunque el intercambio no forme línea.
+// ---------------------------------------------------------------------------
+
+const rowCells = (row: number): Pos[] =>
+  Array.from({ length: BOARD_SIZE }, (_, col) => ({ row, col }));
+const colCells = (col: number): Pos[] =>
+  Array.from({ length: BOARD_SIZE }, (_, row) => ({ row, col }));
+const square = (at: Pos, radius: number): Pos[] => {
+  const out: Pos[] = [];
+  for (let r = at.row - radius; r <= at.row + radius; r++) {
+    for (let c = at.col - radius; c <= at.col + radius; c++) if (inBoard(r, c)) out.push({ row: r, col: c });
+  }
+  return out;
+};
+const ofType = (board: Board, t: string): Pos[] => {
+  const out: Pos[] = [];
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) if (board[r][c]?.t === t) out.push({ row: r, col: c });
+  }
+  return out;
+};
+
+/**
+ * Efecto de intercambiar `a` con `b` (el jugador arrastró `a` hacia `b`) cuando
+ * se combinan comodines, o null si es un intercambio normal:
+ *   rayo + rayo     → cruz (fila y columna completas)
+ *   rayo + bomba    → tres filas y tres columnas
+ *   bomba + bomba   → explosión de 5×5
+ *   radioactiva + ficha o premio → todas las de ese tipo
+ *   radioactiva + radioactiva    → todo el tablero
+ * Los demás premios que alcance estallan en cadena.
+ */
+export function comboSwap(board: Board, a: Pos, b: Pos): ResolveStep | null {
+  const ga = board[a.row][a.col];
+  const gb = board[b.row][b.col];
+  if (!ga || !gb) return null;
+  const nukeA = ga.p === 'nuke';
+  const nukeB = gb.p === 'nuke';
+  if (!(ga.p && gb.p) && !nukeA && !nukeB) return null;
+
+  let cells: Pos[];
+  let power: Power;
+  if (nukeA && nukeB) {
+    cells = square({ row: 3, col: 3 }, BOARD_SIZE);
+    power = 'nuke';
+  } else if (nukeA || nukeB) {
+    // La radioactiva se lleva todas las fichas del tipo de la otra.
+    const other = nukeA ? gb : ga;
+    cells = ofType(board, other.t);
+    power = 'nuke';
+  } else {
+    const powers = [ga.p, gb.p].sort().join('+');
+    power = ga.p === 'bomb' || gb.p === 'bomb' ? 'bomb' : 'line';
+    if (powers === 'line+line') cells = [...rowCells(b.row), ...colCells(b.col)];
+    else if (powers === 'bomb+line') {
+      cells = [];
+      for (let d = -1; d <= 1; d++) {
+        if (inBoard(b.row + d, 0)) cells.push(...rowCells(b.row + d));
+        if (inBoard(0, b.col + d)) cells.push(...colCells(b.col + d));
+      }
+    } else cells = square(b, 2); // bomba + bomba
+  }
+
+  const cleared = new Set<string>([posKey(a), posKey(b), ...cells.map(posKey)]);
+  // Los dos comodines usados ya estallaron: no vuelven a detonar en la cadena.
+  const detonated = new Set<string>([posKey(a), posKey(b)]);
+  const detonations: Detonation[] = [{ at: b, power, cells }];
+  chainDetonations(board, cleared, new Set(), detonations, detonated);
+  return { cleared: [...cleared].map(parseKey), prizes: [], detonations };
+}
+
+/**
+ * Una jugada válida para sugerir como pista: la que forma la línea más larga
+ * (o combina comodines). null si no hay ninguna.
+ */
+export function findHintMove(board: Board): [Pos, Pos] | null {
+  let best: [Pos, Pos] | null = null;
+  let bestScore = 0;
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      for (const to of [
+        { row, col: col + 1 },
+        { row: row + 1, col },
+      ]) {
+        if (!inBoard(to.row, to.col)) continue;
+        const from = { row, col };
+        const combo = comboSwap(board, from, to);
+        const score = combo
+          ? combo.cleared.length + 20
+          : findMatches(swap(board, from, to)).length;
+        if (score > bestScore) {
+          bestScore = score;
+          best = [from, to];
+        }
+      }
+    }
+  }
+  return best;
 }
 
 // Tablero nuevo garantizado sin líneas iniciales (no empezar con puntos gratis)
@@ -382,17 +495,18 @@ export function fillEmptySpaces(
   return { board: next, newGems };
 }
 
-// True si algún intercambio adyacente crearía una línea. Decide cuándo barajar.
+// True si algún intercambio adyacente crearía una línea (o combinaría
+// comodines). Decide cuándo barajar.
 export function hasValidMove(board: Board): boolean {
   for (let row = 0; row < BOARD_SIZE; row++) {
     for (let col = 0; col < BOARD_SIZE; col++) {
       if (col < BOARD_SIZE - 1) {
-        const trial = swap(board, { row, col }, { row, col: col + 1 });
-        if (hasMatches(trial)) return true;
+        const b = { row, col: col + 1 };
+        if (hasMatches(swap(board, { row, col }, b)) || comboSwap(board, { row, col }, b)) return true;
       }
       if (row < BOARD_SIZE - 1) {
-        const trial = swap(board, { row, col }, { row: row + 1, col });
-        if (hasMatches(trial)) return true;
+        const b = { row: row + 1, col };
+        if (hasMatches(swap(board, { row, col }, b)) || comboSwap(board, { row, col }, b)) return true;
       }
     }
   }

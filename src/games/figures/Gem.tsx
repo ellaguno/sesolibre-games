@@ -9,6 +9,8 @@ interface Props {
   blast?: Power | null;
   isDestroying: boolean;
   isSelected: boolean;
+  /** Parte de la jugada sugerida como pista (se balancea). */
+  isHint?: boolean;
   isNew: boolean;
   newPosition: number;
   vertical: boolean;
@@ -45,6 +47,7 @@ export default function Gem({
   blast,
   isDestroying,
   isSelected,
+  isHint,
   isNew,
   newPosition,
   vertical,
@@ -78,7 +81,7 @@ export default function Gem({
     <div
       className={`relative aspect-square cursor-pointer select-none touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
         isSelected ? 'z-10 scale-110' : ''
-      } ${gem?.p ? 'z-[5]' : ''} transition-transform duration-200 ${animationClass}`}
+      } ${isHint && !isSelected ? 'fig-hint' : ''} ${gem?.p ? 'z-[5]' : ''} transition-transform duration-200 ${animationClass}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

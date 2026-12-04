@@ -12,6 +12,8 @@ import {
   hasValidMove,
   reshuffle,
   areAdjacent,
+  comboSwap,
+  findHintMove,
   type Board,
   type Pos,
 } from '../src/games/figures/board';
@@ -299,5 +301,85 @@ describe('reshuffle', () => {
     const shuffled = reshuffle(board, 'gems');
     expect(hasMatches(shuffled)).toBe(false);
     expect(hasValidMove(shuffled)).toBe(true);
+  });
+});
+
+describe('comodines combinados', () => {
+  const has = (cells: Pos[], p: Pos) => cells.some((c) => c.row === p.row && c.col === p.col);
+
+  it('rayo + rayo limpia una cruz completa', () => {
+    const board = blank();
+    board[3][3] = { t: 'a', p: 'line', d: 'h' };
+    board[3][4] = { t: 'b', p: 'line', d: 'v' };
+    const step = comboSwap(board, { row: 3, col: 3 }, { row: 3, col: 4 })!;
+    expect(step).not.toBeNull();
+    for (let i = 0; i < BOARD_SIZE; i++) {
+      expect(has(step.cleared, { row: 3, col: i })).toBe(true);
+      expect(has(step.cleared, { row: i, col: 4 })).toBe(true);
+    }
+  });
+
+  it('bomba + bomba revienta un cuadro de 5x5', () => {
+    const board = blank();
+    board[4][4] = { t: 'a', p: 'bomb' };
+    board[4][5] = { t: 'b', p: 'bomb' };
+    const step = comboSwap(board, { row: 4, col: 4 }, { row: 4, col: 5 })!;
+    expect(has(step.cleared, { row: 2, col: 3 })).toBe(true);
+    expect(has(step.cleared, { row: 6, col: 7 })).toBe(true);
+    expect(has(step.cleared, { row: 1, col: 5 })).toBe(false);
+  });
+
+  it('la radioactiva con una ficha normal elimina todas las de ese tipo', () => {
+    const board = blank();
+    put(board, [{ row: 0, col: 0 }, { row: 5, col: 2 }, { row: 7, col: 7 }], 'z');
+    board[2][2] = { t: 'q', p: 'nuke' };
+    board[2][3] = { t: 'z' };
+    const step = comboSwap(board, { row: 2, col: 2 }, { row: 2, col: 3 })!;
+    for (const p of [{ row: 0, col: 0 }, { row: 5, col: 2 }, { row: 7, col: 7 }]) expect(has(step.cleared, p)).toBe(true);
+  });
+
+  it('dos fichas normales no son combinación', () => {
+    const board = blank();
+    expect(comboSwap(board, { row: 0, col: 0 }, { row: 0, col: 1 })).toBeNull();
+  });
+
+  it('una explosión combinada encadena otros premios', () => {
+    const board = blank();
+    board[3][3] = { t: 'a', p: 'line', d: 'h' };
+    board[3][4] = { t: 'b', p: 'line', d: 'h' };
+    board[0][4] = { t: 'c', p: 'bomb' }; // en la columna de la cruz
+    const step = comboSwap(board, { row: 3, col: 3 }, { row: 3, col: 4 })!;
+    expect(step.detonations.some((d) => d.power === 'bomb')).toBe(true);
+    expect(has(step.cleared, { row: 1, col: 5 })).toBe(true); // alcanzado por la bomba
+  });
+});
+
+describe('pista', () => {
+  it('sugiere una jugada válida', () => {
+    const board = blank();
+    put(board, [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 2 }], 'a');
+    const hint = findHintMove(board)!;
+    expect(hint).not.toBeNull();
+    expect(findMatches(swap(board, hint[0], hint[1])).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('prefiere combinar comodines', () => {
+    const board = blank();
+    put(board, [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 2 }], 'a');
+    board[6][6] = { t: 'x', p: 'line', d: 'h' };
+    board[6][7] = { t: 'y', p: 'bomb' };
+    const hint = findHintMove(board)!;
+    expect(hint).toEqual([{ row: 6, col: 6 }, { row: 6, col: 7 }]);
+  });
+
+  it('no hay pista en un tablero sin jugadas', () => {
+    expect(findHintMove(blank())).toBeNull();
+  });
+});
+
+describe('sets de figuras', () => {
+  it('cada set tiene cinco figuras', async () => {
+    const { figureTypes } = await import('../src/games/figures/figures');
+    for (const set of Object.values(figureTypes)) expect(Object.keys(set)).toHaveLength(5);
   });
 });

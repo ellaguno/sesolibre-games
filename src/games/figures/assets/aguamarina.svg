@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Gema redonda tallada (aguamarina): coronas de facetas sobre un brillante. -->
+  <defs>
+    <radialGradient id="b" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#a5f3fc"/><stop offset="0.55" stop-color="#22d3ee"/><stop offset="1" stop-color="#0e7490"/>
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="88" fill="url(#b)"/>
+  <polygon points="100,22 154,46 178,100 154,154 100,178 46,154 22,100 46,46" fill="#67e8f9" opacity="0.55"/>
+  <polygon points="100,52 134,66 148,100 134,134 100,148 66,134 52,100 66,66" fill="#cffafe" opacity="0.75"/>
+  <g stroke="#0e7490" stroke-width="2.5" stroke-opacity="0.45" fill="none">
+    <path d="M100 22 L100 52 M154 46 L134 66 M178 100 L148 100 M154 154 L134 134 M100 178 L100 148 M46 154 L66 134 M22 100 L52 100 M46 46 L66 66"/>
+    <polygon points="100,22 154,46 178,100 154,154 100,178 46,154 22,100 46,46"/>
+    <polygon points="100,52 134,66 148,100 134,134 100,148 66,134 52,100 66,66"/>
+  </g>
+  <ellipse cx="80" cy="72" rx="18" ry="10" fill="#fff" opacity="0.85" transform="rotate(-30 80 72)"/>
+</svg>

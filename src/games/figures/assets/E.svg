@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Letra E enmarcada, como A–D (marco y letra de color, fondo claro). -->
+  <rect x="14" y="14" width="172" height="172" rx="16" fill="#fff4e5" stroke="#ea580c" stroke-width="10"/>
+  <rect x="24" y="24" width="152" height="152" rx="10" fill="none" stroke="#fdba74" stroke-width="3"/>
+  <text x="100" y="150" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="140"
+        text-anchor="middle" fill="#ea580c">E</text>
+</svg>

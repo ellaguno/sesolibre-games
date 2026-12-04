@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Katakana ム con trazo de pincel verde, como el resto del set. -->
+  <g fill="none" stroke="#0b7d0b" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 28 C80 70 62 112 40 150 C78 146 118 140 158 132" stroke-width="20"/>
+    <path d="M128 98 C140 116 150 136 158 162" stroke-width="20"/>
+  </g>
+  <g fill="none" stroke="#14a814" stroke-linecap="round" stroke-width="7" opacity="0.6">
+    <path d="M90 34 C80 70 64 108 46 142"/>
+  </g>
+</svg>

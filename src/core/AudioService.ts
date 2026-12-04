@@ -68,7 +68,8 @@ class Audio {
     return this.ctx;
   }
 
-  play(name: SoundName) {
+  /** `pitch` multiplica la frecuencia (p. ej. combos que suben de tono). */
+  play(name: SoundName, pitch = 1) {
     if (!useSettings.getState().sound) return;
     const ctx = this.getCtx();
     if (!ctx) return;
@@ -79,7 +80,7 @@ class Audio {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = tone.type;
-      osc.frequency.value = tone.freq;
+      osc.frequency.value = tone.freq * pitch;
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(tone.gain ?? 0.2, t + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + tone.duration);

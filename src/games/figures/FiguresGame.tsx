@@ -16,7 +16,10 @@ import {
   fillEmptySpaces,
   hasValidMove,
   reshuffle,
+  comboSwap,
+  findHintMove,
   type Board,
+  type ResolveStep,
   type Detonation,
   type Pos,
   type Power,
@@ -35,8 +38,12 @@ import { useT, type TFn } from '../../core/i18n';
 import Button from '../../ui/Button';
 import HelpButton from '../../ui/HelpButton';
 
-const MATCH_ANIM_MS = 500; // sincronizado con los keyframes
-const INVALID_REVERT_MS = 350;
+// Ágil: cada paso de cascada tardaba 1 s (0.5 + 0.5) y se pasaba más tiempo
+// esperando que jugando.
+const MATCH_ANIM_MS = 260; // sincronizado con los keyframes de figures.css
+const INVALID_REVERT_MS = 250;
+// Pista: si pasan estos segundos sin jugar, se sugiere una jugada.
+const HINT_DELAY_MS = 6000;
 // Puntos extra por ganar un premio y por hacerlo estallar (además de contar
 // cada ficha eliminada, que ya recompensa la explosión en sí).
 const PRIZE_BONUS = 10;
@@ -82,7 +89,12 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
   const [movesLeft, setMovesLeft] = useState(TOTAL_MOVES);
   const [gameOver, setGameOver] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [showConfig, setShowConfig] = useState(true);
+  // Se juega directo; las opciones quedan detrás de un botón.
+  const [showConfig, setShowConfig] = useState(false);
+  // Jugada sugerida tras un rato sin jugar.
+  const [hint, setHint] = useState<[Pos, Pos] | null>(null);
+  // Aviso de combo (cascadas encadenadas): «¡Combo ×n!».
+  const [combo, setCombo] = useState<{ n: number; key: number } | null>(null);
   const [reshuffled, setReshuffled] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // Celda con el foco de teclado (tabulación itinerante en el tablero).
@@ -163,7 +175,7 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
 
   // Conservar la partida al salir al menú o al perder el foco la app. Durante
   // las cascadas (isProcessing) no se guarda: el tablero está a medio resolver.
-  useGameSave<FiguresSave>(
+  const hydrated = useGameSave<FiguresSave>(
     'figures',
     2,
     () => {
@@ -172,7 +184,8 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
       return { v: 2, board, score, movesLeft, config };
     },
     (s) => {
-      setConfig(s.config);
+      // La gravedad lateral (opción «Dirección») ya no existe: siempre vertical.
+      setConfig({ ...s.config, verticalMovement: true });
       setBoard(s.board);
       setScore(s.score);
       scoreRef.current = s.score;
@@ -185,8 +198,6 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
     },
     [gameOver, showConfig, isProcessing, board, score, movesLeft, config],
   );
-
-  const playSound = useCallback(() => AudioService.play('pop'), []);
 
   const initializeBoard = useCallback(() => {
     // Nueva partida desde Opciones a mitad de juego: no perder la puntuación.
@@ -212,8 +223,22 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
     submittedRef.current = false;
   }, [config.figureType, clearTimers, submitOnce]);
 
+  // Sin partida guardada: tablero nuevo de inmediato (antes había que pasar por
+  // la pantalla de opciones y pulsar «Jugar»).
+  useEffect(() => {
+    if (hydrated && board.length === 0 && !showConfig) initializeBoard();
+  }, [hydrated, board.length, showConfig, initializeBoard]);
+
   const canInteract =
     !gameOver && !isProcessing && !(config.limitedMoves && movesLeft <= 0);
+
+  // Pista: tras unos segundos sin jugar, sugiere la mejor jugada disponible.
+  useEffect(() => {
+    setHint(null);
+    if (!canInteract || showConfig || board.length === 0) return;
+    const id = setTimeout(() => setHint(findHintMove(board)), HINT_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [board, canInteract, showConfig, selected]);
 
   const finishGame = useCallback(() => {
     if (!mountedRef.current) return;
@@ -235,8 +260,8 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
   // celda que el jugador acaba de mover: si su jugada gana un premio, el premio
   // nace justo ahí (solo aplica al primer paso, no a las cascadas siguientes).
   const resolve = useCallback(
-    (currentBoard: Board, origin?: Pos) => {
-      const step = resolveStep(currentBoard, origin);
+    (currentBoard: Board, origin?: Pos, depth = 1, forced?: ResolveStep) => {
+      const step = forced ?? resolveStep(currentBoard, origin);
 
       if (!step) {
         if (config.limitedMoves && movesLeftRef.current <= 0) {
@@ -254,15 +279,19 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
 
       setDestroyingGems(step.cleared);
       setBlasts(step.detonations);
-      playSound();
+      // Cada paso de la cascada sube de tono; desde el segundo, «¡Combo ×n!».
+      AudioService.play('pop', Math.min(1 + (depth - 1) * 0.15, 2));
       if (step.detonations.length > 0) AudioService.play('reward');
+      if (depth >= 2) setCombo({ n: depth, key: Date.now() });
       later(() => {
         const cleared = removeMatches(currentBoard, step.cleared);
         const withPrizes = placePrizes(cleared, step.prizes);
+        // Multiplicador de combo: el paso n de una cascada vale ×n.
         scoreRef.current +=
-          step.cleared.length +
-          step.prizes.length * PRIZE_BONUS +
-          step.detonations.length * BLAST_BONUS;
+          (step.cleared.length +
+            step.prizes.length * PRIZE_BONUS +
+            step.detonations.length * BLAST_BONUS) *
+          depth;
         setScore(scoreRef.current);
         setDestroyingGems([]);
         setBlasts([]);
@@ -275,19 +304,22 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
         setNewGems(spawned);
         later(() => {
           setNewGems([]);
-          resolve(filled);
+          resolve(filled, undefined, depth + 1);
         }, MATCH_ANIM_MS);
       }, MATCH_ANIM_MS);
     },
-    [config.limitedMoves, config.verticalMovement, config.figureType, playSound, finishGame, later],
+    [config.limitedMoves, config.verticalMovement, config.figureType, finishGame, later],
   );
 
   const trySwap = useCallback(
     (a: Pos, b: Pos) => {
+      setHint(null);
       const swapped = swap(board, a, b);
-      const matches = findMatches(swapped);
+      // Combinar comodines: vale aunque el intercambio no forme línea.
+      const combined = comboSwap(board, a, b);
+      const matches = combined ? [] : findMatches(swapped);
 
-      if (matches.length === 0) {
+      if (!combined && matches.length === 0) {
         setIsProcessing(true);
         setBoard(swapped);
         later(() => {
@@ -304,7 +336,7 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
       }
       setBoard(swapped);
       // `b` es donde acaba la ficha que el jugador arrastró: ahí nace el premio.
-      resolve(swapped, b);
+      resolve(swapped, b, 1, combined ?? undefined);
     },
     [board, config.limitedMoves, resolve, later],
   );
@@ -489,7 +521,17 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
         </div>
       ) : (
         <>
-          <div className="w-full">
+          <div className="relative w-full">
+            {combo && (
+              <div
+                key={combo.key}
+                className="fig-combo pointer-events-none absolute inset-x-0 top-1/3 z-30 text-center text-4xl font-extrabold text-amber-300"
+                aria-live="polite"
+                onAnimationEnd={() => setCombo(null)}
+              >
+                {t('fig.combo', { n: combo.n })}
+              </div>
+            )}
             <div
               ref={boardRef}
               role="group"
@@ -527,6 +569,10 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
                     )}
                     isSelected={
                       !!selected && selected.row === rowIndex && selected.col === colIndex
+                    }
+                    isHint={
+                      !!hint &&
+                      hint.some((h) => h.row === rowIndex && h.col === colIndex)
                     }
                     isNew={newGems.some((g) => g.row === rowIndex && g.col === colIndex)}
                     newPosition={newGems.findIndex(
@@ -635,18 +681,6 @@ function ConfigPanel({
           >
             <option value="limited">{t('fig.movesN', { n: TOTAL_MOVES })}</option>
             <option value="unlimited">{t('fig.unlimited')}</option>
-          </select>
-        </Row>
-        <Row label={t('fig.direction')}>
-          <select
-            value={config.verticalMovement ? 'vertical' : 'horizontal'}
-            onChange={(e) =>
-              setConfig({ ...config, verticalMovement: e.target.value === 'vertical' })
-            }
-            className={selectClass}
-          >
-            <option value="vertical">{t('fig.vertical')}</option>
-            <option value="horizontal">{t('fig.horizontal')}</option>
           </select>
         </Row>
       </div>
