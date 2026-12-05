@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import './g2048.css';
-import { canMove, maxTile, move, newGame, WIN_VALUE, type Dir, type GameState, type Tile } from './logic';
+import {
+  canMove,
+  maxTile,
+  move,
+  newGame,
+  WIN_VALUE,
+  type Dir,
+  type GameState,
+  type Tile,
+} from './logic';
 import type { GameProps } from '../../core/registry';
 import { AudioService } from '../../core/AudioService';
 import { ScoreService } from '../../core/ScoreService';
@@ -120,8 +129,14 @@ export default function G2048Game({ onScore, onExit }: GameProps) {
   // Teclado: flechas y WASD.
   useEffect(() => {
     const keys: Record<string, Dir> = {
-      ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-      w: 'up', s: 'down', a: 'left', d: 'right',
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      w: 'up',
+      s: 'down',
+      a: 'left',
+      d: 'right',
     };
     const onKey = (e: KeyboardEvent) => {
       const dir = keys[e.key];
@@ -133,7 +148,9 @@ export default function G2048Game({ onScore, onExit }: GameProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [doMove]);
 
-  // Gestos: deslizar el dedo (o arrastrar con el ratón) sobre el tablero.
+  // Gestos: deslizar el dedo (o arrastrar con el ratón) sobre el tablero o en
+  // la zona libre de abajo, no solo sobre el tablero. Un toque no llega a
+  // SWIPE_PX, así que los botones siguen funcionando.
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { x: e.clientX, y: e.clientY };
@@ -145,7 +162,9 @@ export default function G2048Game({ onScore, onExit }: GameProps) {
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) return;
-    doMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    doMove(
+      Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up',
+    );
   };
 
   const restart = () => {
@@ -192,7 +211,9 @@ export default function G2048Game({ onScore, onExit }: GameProps) {
         </button>
         <div className="flex gap-2">
           <div className="relative min-w-[4.5rem] rounded-lg bg-app-surface/80 px-3 py-1 text-center backdrop-blur">
-            <p className="text-[0.65rem] uppercase tracking-wide text-app-muted">{t('g2048.score')}</p>
+            <p className="text-[0.65rem] uppercase tracking-wide text-app-muted">
+              {t('g2048.score')}
+            </p>
             <p className="font-mono text-lg font-bold leading-tight" aria-live="polite">
               {game.score}
             </p>
@@ -206,107 +227,130 @@ export default function G2048Game({ onScore, onExit }: GameProps) {
             )}
           </div>
           <div className="min-w-[4.5rem] rounded-lg bg-app-surface/80 px-3 py-1 text-center backdrop-blur">
-            <p className="text-[0.65rem] uppercase tracking-wide text-app-muted">{t('g2048.best')}</p>
-            <p className="font-mono text-lg font-bold leading-tight">{Math.max(best, game.score)}</p>
+            <p className="text-[0.65rem] uppercase tracking-wide text-app-muted">
+              {t('g2048.best')}
+            </p>
+            <p className="font-mono text-lg font-bold leading-tight">
+              {Math.max(best, game.score)}
+            </p>
           </div>
         </div>
         <HelpButton title={t('game.g2048.title')} text={t('g2048.help')} />
       </div>
 
+      {/* Zona de gestos: del tablero hasta el borde inferior (sin la cabecera,
+          donde vive la ayuda, cuyo texto debe poder desplazarse). */}
       <div
-        className="relative touch-none select-none rounded-xl"
-        style={{ width: BOARD, height: BOARD, background: '#1a1330' }}
+        className="flex w-full flex-1 touch-none select-none flex-col items-center"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (startRef.current = null)}
-        role="application"
-        aria-label={t('g2048.board', { max: top })}
       >
-        {/* Casillas vacías */}
-        {Array.from({ length: SIZE * SIZE }, (_, i) => (
-          <div
-            key={i}
-            className="absolute left-0 top-0 rounded-lg bg-white/[0.06]"
-            style={{
-              width: CELL,
-              height: CELL,
-              transform: `translate(calc(${GAP} + (${CELL} + ${GAP}) * ${i % SIZE}), calc(${GAP} + (${CELL} + ${GAP}) * ${Math.floor(i / SIZE)}))`,
-            }}
-          />
-        ))}
-        {/* Fichas que se combinan, llegando a su destino */}
-        {ghosts.map((g) => (
-          <div
-            key={`g${g.id}`}
-            className="absolute left-0 top-0 flex items-center justify-center rounded-lg font-extrabold"
-            style={tileStyle(g)}
-          >
-            {g.value}
-          </div>
-        ))}
-        {game.tiles.map((tile) => (
-          <div
-            key={tile.id}
-            className="absolute left-0 top-0"
-            style={{
-              transform: tileStyle(tile).transform,
-              transition: tileStyle(tile).transition,
-              zIndex: tile.merged ? 2 : 1,
-            }}
-          >
-            <div
-              className={`flex items-center justify-center rounded-lg font-extrabold ${
-                tile.isNew ? 'g2048-new' : tile.merged ? 'g2048-merge' : ''
-              }`}
-              style={{ ...tileStyle(tile), transform: undefined, transition: undefined }}
-            >
-              {tile.value}
-            </div>
-          </div>
-        ))}
-
-        {(over || showWin) && (
-          <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-950/80 text-center text-white">
-            <p className="text-3xl font-extrabold">{over ? t('g2048.over') : t('g2048.won')}</p>
-            <p className="text-sm text-white/80">{t('g2048.final', { score: game.score, max: top })}</p>
-            <div className="flex gap-2">
-              {showWin && !over && <Button onClick={keepPlaying}>{t('g2048.keepGoing')}</Button>}
-              <Button variant={showWin && !over ? 'ghost' : 'primary'} onClick={restart}>
-                {t('g2048.newGame')}
-              </Button>
-              {over && (
-                <Button variant="ghost" onClick={onExit}>
-                  {t('common.exit')}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {confirmNew && (
-          <div className="absolute inset-0 z-[45] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-950/80 text-center text-white">
-            <p className="text-xl font-bold">{t('common.newGameConfirmTitle')}</p>
-            <p className="text-sm text-white/70">{t('common.newGameConfirm')}</p>
-            <div className="flex gap-2">
-              <Button onClick={restart}>{t('g2048.newGame')}</Button>
-              <Button variant="ghost" onClick={() => setConfirmNew(false)}>
-                {t('common.cancel')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <p className="mt-3 text-center text-xs text-app-muted">
-        {t('g2048.goal', { n: WIN_VALUE })}
-      </p>
-      <div className="mt-auto pt-4">
-        <Button
-          variant="ghost"
-          onClick={() => (game.score > 0 && !over ? setConfirmNew(true) : restart())}
+        <div
+          className="relative rounded-xl"
+          style={{ width: BOARD, height: BOARD, background: '#1a1330' }}
+          role="application"
+          aria-label={t('g2048.board', { max: top })}
         >
-          ↻ {t('g2048.newGame')}
-        </Button>
+          {/* Casillas vacías */}
+          {Array.from({ length: SIZE * SIZE }, (_, i) => (
+            <div
+              key={i}
+              className="absolute left-0 top-0 rounded-lg bg-white/[0.06]"
+              style={{
+                width: CELL,
+                height: CELL,
+                transform: `translate(calc(${GAP} + (${CELL} + ${GAP}) * ${i % SIZE}), calc(${GAP} + (${CELL} + ${GAP}) * ${Math.floor(i / SIZE)}))`,
+              }}
+            />
+          ))}
+          {/* Fichas que se combinan, llegando a su destino */}
+          {ghosts.map((g) => (
+            <div
+              key={`g${g.id}`}
+              className="absolute left-0 top-0 flex items-center justify-center rounded-lg font-extrabold"
+              style={tileStyle(g)}
+            >
+              {g.value}
+            </div>
+          ))}
+          {game.tiles.map((tile) => (
+            <div
+              key={tile.id}
+              className="absolute left-0 top-0"
+              style={{
+                transform: tileStyle(tile).transform,
+                transition: tileStyle(tile).transition,
+                zIndex: tile.merged ? 2 : 1,
+              }}
+            >
+              <div
+                className={`flex items-center justify-center rounded-lg font-extrabold ${
+                  tile.isNew ? 'g2048-new' : tile.merged ? 'g2048-merge' : ''
+                }`}
+                style={{
+                  ...tileStyle(tile),
+                  transform: undefined,
+                  transition: undefined,
+                }}
+              >
+                {tile.value}
+              </div>
+            </div>
+          ))}
+
+          {(over || showWin) && (
+            <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-950/80 text-center text-white">
+              <p className="text-3xl font-extrabold">
+                {over ? t('g2048.over') : t('g2048.won')}
+              </p>
+              <p className="text-sm text-white/80">
+                {t('g2048.final', { score: game.score, max: top })}
+              </p>
+              <div className="flex gap-2">
+                {showWin && !over && (
+                  <Button onClick={keepPlaying}>{t('g2048.keepGoing')}</Button>
+                )}
+                <Button
+                  variant={showWin && !over ? 'ghost' : 'primary'}
+                  onClick={restart}
+                >
+                  {t('g2048.newGame')}
+                </Button>
+                {over && (
+                  <Button variant="ghost" onClick={onExit}>
+                    {t('common.exit')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {confirmNew && (
+            <div className="absolute inset-0 z-[45] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-950/80 text-center text-white">
+              <p className="text-xl font-bold">{t('common.newGameConfirmTitle')}</p>
+              <p className="text-sm text-white/70">{t('common.newGameConfirm')}</p>
+              <div className="flex gap-2">
+                <Button onClick={restart}>{t('g2048.newGame')}</Button>
+                <Button variant="ghost" onClick={() => setConfirmNew(false)}>
+                  {t('common.cancel')}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <p className="mt-3 text-center text-xs text-app-muted">
+          {t('g2048.goal', { n: WIN_VALUE })}
+        </p>
+        <div className="mt-auto pt-4">
+          <Button
+            variant="ghost"
+            onClick={() => (game.score > 0 && !over ? setConfirmNew(true) : restart())}
+          >
+            ↻ {t('g2048.newGame')}
+          </Button>
+        </div>
       </div>
     </main>
   );
