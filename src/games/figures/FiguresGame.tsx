@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import './figures.css';
 import logo from './assets/gemas3.webp';
 import Gem from './Gem';
-import { FIGURE_SET_OPTIONS, type FigureType } from './figures';
+import { FIGURE_SET_OPTIONS, figureTypes, type FigureType } from './figures';
 import {
   BOARD_SIZE,
   TOTAL_MOVES,
@@ -33,6 +33,10 @@ import { storage } from '../../core/storage';
 // Puntuación ya enviada al salir a mitad de partida (la partida se conserva
 // para continuarla): al volver solo se reenvía si la mejora.
 const REPORTED_KEY = 'figures:reported';
+// Último juego de figuras con el que se jugó (animales, gemas…): se usa por
+// defecto en la siguiente partida. Se guarda al empezar una partida, así siempre
+// coincide con el de la partida guardada.
+const SET_KEY = 'figures:set';
 import { AudioService } from '../../core/AudioService';
 import { useT, type TFn } from '../../core/i18n';
 import Button from '../../ui/Button';
@@ -175,6 +179,20 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
 
   // Conservar la partida al salir al menú o al perder el foco la app. Durante
   // las cascadas (isProcessing) no se guarda: el tablero está a medio resolver.
+  // Recuperar el último juego de figuras antes de repartir el primer tablero.
+  const [setReady, setSetReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void storage.get<FigureType>(SET_KEY).then((v) => {
+      if (!alive) return;
+      if (v && v in figureTypes) setConfig((c) => ({ ...c, figureType: v }));
+      setSetReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const hydrated = useGameSave<FiguresSave>(
     'figures',
     2,
@@ -211,6 +229,7 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
     setNewGems([]);
     setConfirmEnd(false);
     setBoard(createBoard(config.figureType));
+    void storage.set(SET_KEY, config.figureType);
     setScore(0);
     scoreRef.current = 0;
     setMovesLeft(TOTAL_MOVES);
@@ -226,8 +245,8 @@ export default function FiguresGame({ onScore, onExit }: GameProps) {
   // Sin partida guardada: tablero nuevo de inmediato (antes había que pasar por
   // la pantalla de opciones y pulsar «Jugar»).
   useEffect(() => {
-    if (hydrated && board.length === 0 && !showConfig) initializeBoard();
-  }, [hydrated, board.length, showConfig, initializeBoard]);
+    if (hydrated && setReady && board.length === 0 && !showConfig) initializeBoard();
+  }, [hydrated, setReady, board.length, showConfig, initializeBoard]);
 
   const canInteract =
     !gameOver && !isProcessing && !(config.limitedMoves && movesLeft <= 0);

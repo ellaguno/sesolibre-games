@@ -13,6 +13,8 @@ export interface Settings {
   online: boolean;
   /** 3 iniciales para publicar resultados, al estilo de las maquinitas. */
   initials: string;
+  /** Juegos ocultos en el inicio (ids del registro); siempre queda al menos uno. */
+  hidden: string[];
 }
 
 const KEY = 'settings';
@@ -23,6 +25,7 @@ const DEFAULTS: Settings = {
   lang: 'auto',
   online: false,
   initials: '',
+  hidden: [],
 };
 
 interface SettingsState extends Settings {
@@ -35,6 +38,7 @@ interface SettingsState extends Settings {
   setLang: (lang: LangSetting) => void;
   setOnline: (online: boolean) => void;
   setInitials: (initials: string) => void;
+  setGameHidden: (id: string, hidden: boolean) => void;
 }
 
 function applyTheme(theme: Theme) {
@@ -94,11 +98,17 @@ export const useSettings = create<SettingsState>((set, get) => ({
     set({ initials: initials.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) });
     void persist(get);
   },
+
+  setGameHidden: (id, hide) => {
+    const rest = get().hidden.filter((h) => h !== id);
+    set({ hidden: hide ? [...rest, id] : rest });
+    void persist(get);
+  },
 }));
 
 async function persist(get: () => SettingsState) {
-  const { theme, sound, motion, lang, online, initials } = get();
-  await storage.set<Settings>(KEY, { theme, sound, motion, lang, online, initials });
+  const { theme, sound, motion, lang, online, initials, hidden } = get();
+  await storage.set<Settings>(KEY, { theme, sound, motion, lang, online, initials, hidden });
 }
 
 /** ¿Deben reproducirse animaciones? Respeta el ajuste y prefers-reduced-motion. */

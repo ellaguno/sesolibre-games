@@ -33,16 +33,14 @@ function dailyIndex(count: number): number {
   return day % count;
 }
 
-// Constantes de módulo: si se recalculan en cada render, el efecto de fx
-// aleatorios se reinicia continuamente y nunca llega a dispararse.
 const PLAYABLE = games.filter((g) => g.available);
-const PLAYABLE_IDS = PLAYABLE.map((g) => g.id);
 
 export default function HubScreen() {
   const t = useT();
   const [best, setBest] = useState<Record<string, ScoreEntry | null>>({});
   const lastClaim = useRewards((s) => s.lastClaim);
   const motion = useSettings((s) => s.motion);
+  const hidden = useSettings((s) => s.hidden);
   const bgRef = useRef<HTMLDivElement>(null);
   const twinkles = useMemo(() => (motion ? makeTwinkles(16) : []), [motion]);
 
@@ -96,14 +94,20 @@ export default function HubScreen() {
     };
   }, []);
 
-  const playable = PLAYABLE;
+  // Juegos que el usuario dejó visibles en Ajustes (si ocultara todos, se
+  // muestran todos). Memorizados: si se recalculan en cada render, el efecto de
+  // fx aleatorios se reinicia continuamente y nunca llega a dispararse.
+  const playable = useMemo(() => {
+    const shown = PLAYABLE.filter((g) => !hidden.includes(g.id));
+    return shown.length > 0 ? shown : PLAYABLE;
+  }, [hidden]);
   const featured = playable[dailyIndex(playable.length)];
   const rest = playable.filter((g) => g.id !== featured?.id);
 
   // Efecto aleatorio sobre la figura de un juego al azar (brinco, crecer,
   // brillo, destello o "todos"). Una a la vez, con pausas variables.
   const [fx, setFx] = useState<{ id: string; cls: string } | null>(null);
-  const playableIds = PLAYABLE_IDS;
+  const playableIds = useMemo(() => playable.map((g) => g.id), [playable]);
   useEffect(() => {
     if (!motion || playableIds.length === 0) return;
     const effects = ['art-fx-jump', 'art-fx-grow', 'art-fx-glow', 'art-fx-sparkle', 'art-fx-all'];

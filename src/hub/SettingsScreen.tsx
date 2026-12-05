@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import Screen from '../ui/Screen';
 import { useSettings, type LangSetting } from '../core/settings';
+import { games } from '../core/registry';
 import { AudioService } from '../core/AudioService';
 import { useT } from '../core/i18n';
 import { blockedInitials } from '../core/online';
@@ -11,18 +12,25 @@ function ToggleRow({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: () => void;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-app-border bg-app-surface px-4 py-3">
+    <label
+      className={`flex items-center justify-between rounded-xl border border-app-border bg-app-surface px-4 py-3 ${
+        disabled ? 'opacity-60' : 'cursor-pointer'
+      }`}
+    >
       <span className="font-medium">{label}</span>
       <button
         role="switch"
         aria-checked={checked}
         onClick={onChange}
+        disabled={disabled}
         className={`relative h-6 w-11 rounded-full transition ${checked ? 'bg-brand' : 'bg-app-surface2'}`}
       >
         <span
@@ -57,7 +65,11 @@ export default function SettingsScreen() {
     setLang,
     setOnline,
     setInitials,
+    hidden,
+    setGameHidden,
   } = useSettings();
+  const playable = games.filter((g) => g.available);
+  const visibleCount = playable.filter((g) => !hidden.includes(g.id)).length;
 
   return (
     <Screen title={t('settings.title')}>
@@ -103,6 +115,21 @@ export default function SettingsScreen() {
         {online && blockedInitials(initials) && (
           <p className="-mt-1 px-1 text-xs text-red-400">{t('online.badInitials')}</p>
         )}
+        <h2 className="mt-3 px-1 text-sm font-semibold text-app-muted">{t('settings.games')}</h2>
+        <p className="-mt-2 px-1 text-xs text-app-muted">{t('settings.gamesHint')}</p>
+        {playable.map((g) => {
+          const shown = !hidden.includes(g.id);
+          return (
+            <ToggleRow
+              key={g.id}
+              label={`${g.emoji} ${t(`game.${g.id}.title`)}`}
+              checked={shown}
+              // Siempre queda al menos un juego en el inicio.
+              disabled={shown && visibleCount <= 1}
+              onChange={() => setGameHidden(g.id, shown)}
+            />
+          );
+        })}
         <Link
           to="/credits"
           className="flex items-center justify-between rounded-xl border border-app-border bg-app-surface px-4 py-3 font-medium hover:bg-app-surface2"
